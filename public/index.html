@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Моя коллекция — MVP</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0f1624;
+      --card: #1a2333;
+      --accent: #00adb5;
+      --muted: #d1d5db;
+      --watched: #163a2e;
+      --want: #453f19;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: #f5f5f5;
+    }
+
+    header {
+      background: var(--card);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    nav a {
+      margin-right: 18px;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600
+    }
+
+    nav a:hover {
+      color: var(--accent)
+    }
+
+    .add-btn {
+      background: var(--accent);
+      border: none;
+      padding: 9px 16px;
+      border-radius: 9px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 173, 181, 0.12);
+      transform-origin: center;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .add-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 36px rgba(0, 173, 181, 0.16);
+    }
+
+    .add-btn:active {
+      transform: translateY(-1px) scale(.99);
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      padding: 18px 24px;
+      background: transparent;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .controls .search {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background: #0d131b;
+      color: #fff;
+      outline: none;
+    }
+
+    .controls select {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      background: #0d131b;
+      color: #fff;
+    }
+
+    .container {
+      padding: 20px 24px 70px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px
+    }
+
+    .item {
+      background: var(--card);
+      border-radius: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      transform: translateY(12px);
+      opacity: 0;
+      transition: background .25s ease, transform .22s ease, box-shadow .22s ease;
+      animation-name: slideIn;
+      animation-duration: 360ms;
+      animation-fill-mode: forwards;
+      animation-timing-function: cubic-bezier(.2, .8, .3, 1);
+      animation-delay: var(--delay, 0ms);
+      width: 100%;
+    }
+
+    .item img {
+      width: 120px;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .item-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .actions {
+      margin-top: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    select,
+    .small-btn {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: #0c1320;
+      color: #fff;
+      cursor: pointer
+    }
+
+    .small-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #2b3b50
+    }
+
+    .small-btn.go {
+      background: #2b82c9
+    }
+
+    .small-btn.del {
+      background: #d9534f
+    }
+
+    .item.watched {
+      background: var(--watched)
+    }
+
+    .item.want {
+      background: var(--want)
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(.995)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1)
+      }
+    }
+
+    .item.removing {
+      animation-name: slideOut;
+      animation-duration: 300ms;
+      animation-fill-mode: forwards;
+      animation-timing-function: ease;
+    }
+
+    @keyframes slideOut {
+      from {
+        opacity: 1;
+        transform: translateY(0) scale(1)
+      }
+
+      to {
+        opacity: 0;
+        transform: translateY(-14px) scale(.98)
+      }
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 10, 0.6);
+      z-index: 999;
+      backdrop-filter: blur(2px);
+      align-items: center;
+      justify-content: center
+    }
+
+    .modal.open {
+      display: flex
+    }
+
+    .modal-box {
+      width: 420px;
+      background: var(--card);
+      padding: 18px;
+      border-radius: 12px;
+      position: relative;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6)
+    }
+
+    .modal-close {
+      position: absolute;
+      right: 12px;
+      top: 8px;
+      font-size: 22px;
+      cursor: pointer
+    }
+
+    .modal input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      background: #0b1218;
+      color: #fff;
+      margin-bottom: 8px
+    }
+
+    .muted {
+      color: #aab6c6;
+      font-size: 13px
+    }
+
+    @media (max-width:640px) {
+      .container {
+        flex-direction: column
+      }
+
+      .modal-box {
+        width: 92vw
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <nav>
+      <a href="#">Мультфильмы</a>
+      <a href="#">Аниме</a>
+      <a href="#">Фильмы</a>
+    </nav>
+    <button class="add-btn" id="openAdd">Добавить</button>
+  </header>
+
+  <div class="controls">
+    <input id="search" class="search" placeholder="Поиск по названию..." />
+    <select id="filter">
+      <option value="">Все статусы</option>
+      <option value="watched">Просмотрено</option>
+      <option value="want">Посмотрел бы</option>
+    </select>
+  </div>
+
+  <main class="container" id="list"></main>
+
+  <div class="modal" id="modal">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-close" id="closeModal">&times;</div>
+      <h2 style="margin-top:0">Добавить элемент</h2>
+      <input id="title" placeholder="Название (своё)" />
+      <input id="link" placeholder="Ссылка (для постера и кнопки)" />
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="saveBtn" class="add-btn" style="flex:1">Сохранить</button>
+        <button id="cancelBtn" class="small-btn" style="align-self:center">Отмена</button>
+      </div>
+      <div id="previewHint" class="muted" style="margin-top:8px;font-size:13px">
+        Если ссылка содержит og:image — постер подтянется автоматически.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultImage = "/default.png";
+
+    async function create(dto) {
+      const d = await fetch(`https://floodmult-default-rtdb.europe-west1.firebasedatabase.app/items.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dto)
+      });
+      return await d.json(); // возвращает { name: "firebase_id" }
+    }
+
+    async function getData() {
+      const d = await fetch(`https://floodmult-default-rtdb.europe-west1.firebasedatabase.app/items.json`);
+      const r = await d.json();
+      if (!r) return [];
+      return Object.keys(r).map(key => ({ id: key, ...r[key] }));
+    }
+
+    async function deleteItemById(id) {
+      if (!id) return;
+      await fetch(`https://floodmult-default-rtdb.europe-west1.firebasedatabase.app/items/${id}.json`, { method: "DELETE" });
+    }
+
+    class View {
+      constructor() {
+        this.list = document.getElementById("list");
+        this.modal = document.getElementById("modal");
+        this.addBtn = document.querySelector(".add-btn");
+        this.saveBtn = document.getElementById("saveBtn");
+        this.closeBtn = document.getElementById("closeModal");
+        this.titleInput = document.getElementById("title");
+        this.linkInput = document.getElementById("link");
+      }
+      bindOpenModal() {
+        this.addBtn.onclick = () => (this.modal.style.display = "flex");
+        this.closeBtn.onclick = () => (this.modal.style.display = "none");
+        window.onclick = e => { if (e.target === this.modal) this.modal.style.display = "none"; };
+      }
+      bindSave(handler) {
+        this.saveBtn.onclick = async () => {
+          const title = this.titleInput.value.trim();
+          const link = this.linkInput.value.trim();
+          if (!title && !link) return;
+          await handler({ title: title || "Без названия", link });
+          this.titleInput.value = "";
+          this.linkInput.value = "";
+          this.modal.style.display = "none";
+        };
+      }
+      render(items, updateHandler, deleteHandler) {
+        const searchVal = document.getElementById("search").value.toLowerCase();
+        const filterVal = document.getElementById("filter").value;
+        this.list.innerHTML = "";
+        items.forEach((data, index) => {
+          if (searchVal && !data.title.toLowerCase().includes(searchVal)) return;
+          if (filterVal && data.status !== filterVal) return;
+
+          const item = document.createElement("div");
+          item.className = "item " + (data.status || "");
+          item.style.setProperty("--delay", `${index * 50}ms`);
+
+          const img = document.createElement("img");
+          img.src = data.image || defaultImage;
+
+          const content = document.createElement("div");
+          content.className = "item-content";
+
+          const title = document.createElement("h3");
+          title.textContent = data.title;
+
+          const actions = document.createElement("div");
+          actions.className = "actions";
+
+          const select = document.createElement("select");
+          select.innerHTML = `
+            <option value="">— Статус —</option>
+            <option value="watched">Просмотрено</option>
+            <option value="want">Посмотрел бы</option>
+          `;
+          select.value = data.status || "";
+          select.onchange = () => updateHandler(index, { ...data, status: select.value });
+
+          const goBtn = document.createElement("button");
+          goBtn.className = "small-btn go";
+          goBtn.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square"></i>';
+          goBtn.disabled = !data.link;
+          if (data.link) goBtn.onclick = () => window.open(data.link, "_blank");
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "small-btn del";
+          delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+          delBtn.onclick = () => {
+            item.classList.add("removing");
+            setTimeout(() => deleteHandler(index), 300);
+          };
+
+          actions.appendChild(select);
+          actions.appendChild(goBtn);
+          actions.appendChild(delBtn);
+
+          content.appendChild(title);
+          content.appendChild(actions);
+
+          item.appendChild(img);
+          item.appendChild(content);
+          this.list.appendChild(item);
+        });
+      }
+    }
+
+    class Presenter {
+      constructor(view) {
+        this.view = view;
+        this.items = [];
+        this.init();
+      }
+      async init() {
+        this.items = await getData();
+        this.view.render(this.items, this.updateItem.bind(this), this.deleteItem.bind(this));
+        this.view.bindOpenModal();
+        this.view.bindSave(this.addItem.bind(this));
+        document.getElementById("search").oninput = () =>
+          this.view.render(this.items, this.updateItem.bind(this), this.deleteItem.bind(this));
+        document.getElementById("filter").onchange = () =>
+          this.view.render(this.items, this.updateItem.bind(this), this.deleteItem.bind(this));
+      }
+      async addItem(item) {
+        // подтягиваем постер через link (ог:image)
+        if (item.link) {
+          try {
+            const res = await fetch(`/preview?url=${encodeURIComponent(item.link)}`);
+            const data = await res.json();
+            item.image = data.image || defaultImage;
+          } catch {
+            item.image = defaultImage;
+          }
+        } else {
+          item.image = defaultImage;
+        }
+        const res = await create(item);
+        item.id = res.name; // сохраняем id из Firebase
+        this.items.push(item);
+        this.view.render(this.items, this.updateItem.bind(this), this.deleteItem.bind(this));
+      }
+      async updateItem(index, newItem) {
+        this.items[index] = newItem;
+        if (newItem.id) {
+          await fetch(`https://floodmult-default-rtdb.europe-west1.firebasedatabase.app/items/${newItem.id}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(newItem)
+          });
+        }
+        this.view.render(this.items, this.updateItem.bind(this), this.deleteItem.bind(this));
+      }
+      async deleteItem(index) {
+        const item = this.items[index];
+        if (item?.id) {
+          await deleteItemById(item.id);
+        }
+        this.items.splice(index, 1);
+        this.view.render(this.items, this.updateItem.bind(this), this.deleteItem.bind(this));
+      }
+    }
+
+    new Presenter(new View());
+  </script>
+</body>
+
+</html>
